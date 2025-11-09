@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MatchFlow — Demo</title>
+  <!-- Tailwind (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Icon library -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Minimal print styling for seeding reports */
+    @media print {
+      .no-print { display: none !important; }
+      .print\:block { display: block !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+  <div class="max-w-7xl mx-auto p-4 md:p-6">
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl md:text-3xl font-black tracking-tight">MatchFlow <span class="text-indigo-600">Demo</span></h1>
+        <p class="text-sm text-slate-600">Role-based tennis management • results • rankings • seeding report</p>
+      </div>
+      <div class="flex gap-2 no-print">
+        <button id="exportJSONBtn" class="px-3 py-2 rounded-xl bg-white border border-slate-200 shadow-sm hover:bg-slate-50">Export JSON</button>
+        <label class="px-3 py-2 rounded-xl bg-white border border-slate-200 shadow-sm hover:bg-slate-50 cursor-pointer">
+          Import JSON <input id="importJSONInput" type="file" accept="application/json" class="hidden" />
+        </label>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <div class="no-print mb-4 flex flex-wrap gap-2">
+      <button data-tab="teams" class="mf-tab px-4 py-2 rounded-2xl bg-indigo-600 text-white">Teams</button>
+      <button data-tab="players" class="mf-tab px-4 py-2 rounded-2xl bg-white border border-slate-200">Players</button>
+      <button data-tab="matches" class="mf-tab px-4 py-2 rounded-2xl bg-white border border-slate-200">Matches</button>
+      <button data-tab="lines" class="mf-tab px-4 py-2 rounded-2xl bg-white border border-slate-200">Line Results</button>
+      <button data-tab="rankings" class="mf-tab px-4 py-2 rounded-2xl bg-white border border-slate-200">Rankings</button>
+      <button data-tab="seeding" class="mf-tab px-4 py-2 rounded-2xl bg-white border border-slate-200">Seeding Report</button>
+      <button data-tab="admin" class="mf-tab px-4 py-2 rounded-2xl bg-white border border-slate-200">Admin</button>
+    </div>
+
+    <!-- Panels -->
+    <section id="panel-teams" class="mf-panel grid md:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <h2 class="font-semibold mb-3">Add / Edit Team</h2>
+        <form id="teamForm" class="grid grid-cols-2 gap-3">
+          <input class="mf-input" name="id" type="hidden" />
+          <div class="col-span-2">
+            <label class="block text-sm font-medium">Team Name</label>
+            <input name="name" class="mf-input w-full" placeholder="Lincoln Christian" required />
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Class</label>
+            <select name="class" class="mf-input w-full" required>
+              <option value="4A">4A</option>
+              <option value="5A">5A</option>
+              <option value="6A">6A</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Gender</label>
+            <select name="gender" class="mf-input w-full" required>
+              <option>Boys</option>
+              <option>Girls</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Coach Name</label>
+            <input name="coach" class="mf-input w-full" placeholder="Coach Barrett" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium">School City</label>
+            <input name="city" class="mf-input w-full" placeholder="Tulsa" />
+          </div>
+          <div class="col-span-2 flex gap-2 mt-2">
+            <button class="px-3 py-2 rounded-xl bg-indigo-600 text-white">Save Team</button>
+            <button type="button" id="resetTeamForm" class="px-3 py-2 rounded-xl bg-white border">Reset</button>
+          </div>
+        </form>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold mb-3">Teams</h2>
+          <input id="teamSearch" placeholder="Search teams..." class="mf-input w-48" />
+        </div>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-slate-500 border-b">
+              <th class="py-2">Team</th>
+              <th>Class</th>
+              <th>Gender</th>
+              <th>Coach</th>
+              <th>City</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="teamsTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-players" class="mf-panel hidden grid md:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <h2 class="font-semibold mb-3">Add / Edit Player</h2>
+        <form id="playerForm" class="grid grid-cols-2 gap-3">
+          <input name="id" type="hidden" />
+          <div class="col-span-2">
+            <label class="block text-sm font-medium">Player Name</label>
+            <input name="name" class="mf-input w-full" placeholder="First Last" required />
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Grad Year</label>
+            <input name="grad" type="number" min="2025" max="2035" class="mf-input w-full" value="2026" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Gender</label>
+            <select name="gender" class="mf-input w-full">
+              <option>M</option>
+              <option>F</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-sm font-medium">Team</label>
+            <select name="teamId" id="playerTeamSelect" class="mf-input w-full"></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Rank Slot</label>
+            <select name="slot" class="mf-input w-full">
+              <option>#1S</option><option>#2S</option><option>#3S</option>
+              <option>#1D</option><option>#2D</option><option>#3D</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Record (W-L)</label>
+            <input name="record" class="mf-input w-full" placeholder="0-0" value="0-0" />
+          </div>
+          <div class="col-span-2 flex gap-2 mt-2">
+            <button class="px-3 py-2 rounded-xl bg-indigo-600 text-white">Save Player</button>
+            <button type="button" id="resetPlayerForm" class="px-3 py-2 rounded-xl bg-white border">Reset</button>
+          </div>
+        </form>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold mb-3">Players</h2>
+          <input id="playerSearch" placeholder="Search players..." class="mf-input w-48" />
+        </div>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-slate-500 border-b">
+              <th class="py-2">Player</th>
+              <th>Team</th>
+              <th>Slot</th>
+              <th>Grad</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="playersTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-matches" class="mf-panel hidden grid md:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <h2 class="font-semibold mb-3">Add / Edit Match</h2>
+        <form id="matchForm" class="grid grid-cols-2 gap-3">
+          <input name="id" type="hidden" />
+          <div>
+            <label class="block text-sm font-medium">Date</label>
+            <input name="date" type="date" class="mf-input w-full" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Level</label>
+            <select name="level" class="mf-input w-full"><option>Varsity</option><option>JV</option></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Gender</label>
+            <select name="gender" class="mf-input w-full"><option>Boys</option><option>Girls</option></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Class</label>
+            <select name="class" class="mf-input w-full"><option>4A</option><option>5A</option><option>6A</option></select>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-sm font-medium">Home Team</label>
+            <select name="homeId" id="matchHomeSelect" class="mf-input w-full"></select>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-sm font-medium">Away Team</label>
+            <select name="awayId" id="matchAwaySelect" class="mf-input w-full"></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Home Score</label>
+            <input name="homeScore" type="number" class="mf-input w-full" value="0" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Away Score</label>
+            <input name="awayScore" type="number" class="mf-input w-full" value="0" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Status</label>
+            <select name="status" class="mf-input w-full"><option>Pending</option><option>Approved</option><option>Final</option></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Winner (auto if scores)</label>
+            <select name="winner" class="mf-input w-full">
+              <option value="">—</option>
+            </select>
+          </div>
+          <div class="col-span-2 flex gap-2 mt-2">
+            <button class="px-3 py-2 rounded-xl bg-indigo-600 text-white">Save Match</button>
+            <button type="button" id="resetMatchForm" class="px-3 py-2 rounded-xl bg-white border">Reset</button>
+          </div>
+        </form>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold mb-3">Matches</h2>
+          <input id="matchSearch" placeholder="Search by team..." class="mf-input w-48" />
+        </div>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-slate-500 border-b">
+              <th class="py-2">Date</th>
+              <th>Home</th>
+              <th></th>
+              <th>Away</th>
+              <th>Score</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="matchesTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-lines" class="mf-panel hidden grid md:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <h2 class="font-semibold mb-3">Add / Edit Line Result</h2>
+        <form id="lineForm" class="grid grid-cols-2 gap-3">
+          <input name="id" type="hidden" />
+          <div class="col-span-2">
+            <label class="block text-sm font-medium">Match</label>
+            <select name="matchId" id="lineMatchSelect" class="mf-input w-full"></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Line</label>
+            <select name="line" class="mf-input w-full">
+              <option>#1S</option><option>#2S</option><option>#3S</option>
+              <option>#1D</option><option>#2D</option><option>#3D</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Set 1</label>
+            <input name="set1" class="mf-input w-full" placeholder="6-4" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Set 2</label>
+            <input name="set2" class="mf-input w-full" placeholder="7-5" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Tiebreak?</label>
+            <select name="tb" class="mf-input w-full"><option>No</option><option>Yes</option></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium">Winner Team</label>
+            <select name="winnerTeamId" id="lineWinnerTeamSelect" class="mf-input w-full"></select>
+          </div>
+          <div class="col-span-2 flex gap-2 mt-2">
+            <button class="px-3 py-2 rounded-xl bg-indigo-600 text-white">Save Line</button>
+            <button type="button" id="resetLineForm" class="px-3 py-2 rounded-xl bg-white border">Reset</button>
+          </div>
+        </form>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold mb-3">Line Results</h2>
+          <input id="lineSearch" placeholder="Search by match or team..." class="mf-input w-56" />
+        </div>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-slate-500 border-b">
+              <th class="py-2">Match</th>
+              <th>Line</th>
+              <th>Score</th>
+              <th>Winner</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="linesTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-rankings" class="mf-panel hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-semibold mb-3">Player Rankings (MatchFlow Rating)</h2>
+          <div class="no-print flex gap-2">
+            <select id="rankFilterClass" class="mf-input">
+              <option value="">All Classes</option>
+              <option>4A</option><option>5A</option><option>6A</option>
+            </select>
+            <select id="rankFilterGender" class="mf-input">
+              <option value="">All Genders</option>
+              <option>Boys</option><option>Girls</option>
+            </select>
+            <button id="recalcBtn" class="px-3 py-2 rounded-xl bg-indigo-600 text-white">Recalculate</button>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 mb-2">Simplified algorithm combining direct wins, indirect wins, and recency-weighted Elo. Demo-only.</p>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-slate-500 border-b">
+              <th class="py-2">#</th>
+              <th>Player</th>
+              <th>Team</th>
+              <th>Class</th>
+              <th>Gender</th>
+              <th>Rating</th>
+              <th>Trend</th>
+            </tr>
+          </thead>
+          <tbody id="rankingsTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-seeding" class="mf-panel hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold mb-3">Seeding Report</h2>
+          <div class="no-print flex gap-2">
+            <select id="seedClass" class="mf-input">
+              <option>4A</option><option>5A</option><option>6A</option>
+            </select>
+            <select id="seedGender" class="mf-input">
+              <option>Boys</option><option>Girls</option>
+            </select>
+            <button onclick="window.print()" class="px-3 py-2 rounded-xl bg-white border">Print</button>
+          </div>
+        </div>
+        <div id="seedingContent" class="print:block"></div>
+      </div>
+    </section>
+
+    <section id="panel-admin" class="mf-panel hidden grid md:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <h2 class="font-semibold mb-3">Quick Start</h2>
+        <ol class="list-decimal ml-5 text-sm space-y-2">
+          <li>Add a few <strong>Teams</strong>.</li>
+          <li>Add <strong>Players</strong> and assign to teams.</li>
+          <li>Create <strong>Matches</strong> and then enter <strong>Line Results</strong>.</li>
+          <li>Open <strong>Rankings</strong> and click <em>Recalculate</em>.</li>
+          <li>Generate a <strong>Seeding Report</strong> by class & gender.</li>
+        </ol>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <h2 class="font-semibold mb-3">Demo Data</h2>
+        <div class="flex gap-2">
+          <button id="loadDemoBtn" class="px-3 py-2 rounded-xl bg-indigo-600 text-white">Load Demo Set</button>
+          <button id="clearAllBtn" class="px-3 py-2 rounded-xl bg-white border">Clear All</button>
+        </div>
+        <p class="text-xs text-slate-500 mt-2">Data is saved in your browser (localStorage). Export to a JSON file to back up or move to another device.</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ---------- Utilities ----------
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+    const uid = () => Math.random().toString(36).slice(2, 10);
+
+    const store = {
+      get() {
+        try { return JSON.parse(localStorage.getItem('matchflow') || '{}'); }
+        catch { return {}; }
+      },
+      set(data) {
+        localStorage.setItem('matchflow', JSON.stringify(data));
+      },
+      patch(partial) {
+        const cur = store.get();
+        store.set({ ...cur, ...partial });
+      }
+    };
+
+    const db = {
+      get teams(){ return store.get().teams || []; },
+      get players(){ return store.get().players || []; },
+      get matches(){ return store.get().matches || []; },
+      get lines(){ return store.get().lines || []; },
+      set teams(v){ store.patch({teams:v}); },
+      set players(v){ store.patch({players:v}); },
+      set matches(v){ store.patch({matches:v}); },
+      set lines(v){ store.patch({lines:v}); },
+    };
+
+    // ---------- Tabs ----------
+    $$('.mf-tab').forEach(btn => btn.addEventListener('click', () => {
+      $$('.mf-tab').forEach(b => b.classList.replace('bg-indigo-600','bg-white'));
+      $$('.mf-tab').forEach(b => b.classList.replace('text-white','text-slate-900'));
+      btn.classList.replace('bg-white','bg-indigo-600');
+      btn.classList.replace('text-slate-900','text-white');
+      const tab = btn.dataset.tab;
+      $$('.mf-panel').forEach(p => p.classList.add('hidden'));
+      $('#panel-'+tab).classList.remove('hidden');
+      if(tab==='rankings') renderRankings();
+      if(tab==='seeding') renderSeeding();
+      if(tab==='players') syncTeamOptions();
+      if(tab==='matches') syncMatchTeamOptions();
+      if(tab==='lines') syncLineOptions();
+    }));
+
+    // ---------- Inputs styling ----------
+    $$('.mf-input').forEach(el => el.classList.add('px-3','py-2','rounded-xl','bg-white','border','border-slate-200','shadow-sm','focus:outline-none','focus:ring-2','focus:ring-indigo-500'));
+
+    // ---------- Teams ----------
+    function renderTeams() {
+      const q = ($('#teamSearch')?.value || '').toLowerCase();
+      const rows = db.teams
+        .filter(t => !q || Object.values(t).join(' ').toLowerCase().includes(q))
+        .map(t => `
+          <tr class="border-b last:border-0">
+            <td class="py-2">${t.name}</td>
+            <td>${t.class}</td>
+            <td>${t.gender}</td>
+            <td>${t.coach||''}</td>
+            <td>${t.city||''}</td>
+            <td class="text-right">
+              <button class="text-indigo-600" onclick='editTeam("${t.id}")'>Edit</button>
+              <button class="text-rose-600 ml-2" onclick='delTeam("${t.id}")'>Del</button>
+            </td>
+          </tr>
+        `).join('');
+      $('#teamsTable').innerHTML = rows || `<tr><td class="py-3 text-slate-500" colspan="6">No teams yet.</td></tr>`;
+    }
+
+    function editTeam(id){
+      const t = db.teams.find(x=>x.id===id); if(!t) return;
+      const f = $('#teamForm');
+      f.id.value = t.id; f.name.value=t.name; f.class.value=t.class; f.gender.value=t.gender; f.coach.value=t.coach||''; f.city.value=t.city||'';
+    }
+    function delTeam(id){
+      if(!confirm('Delete this team?')) return;
+      db.teams = db.teams.filter(t=>t.id!==id);
+      // also clean references
+      db.players = db.players.map(p => p.teamId===id ? {...p, teamId:''}: p);
+      db.matches = db.matches.filter(m=>m.homeId!==id && m.awayId!==id);
+      db.lines = db.lines.filter(l=>l.winnerTeamId!==id);
+      renderAll();
+    }
+
+    $('#teamForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      const f = e.target;
+      const payload = {
+        id: f.id.value || uid(),
+        name: f.name.value.trim(),
+        class: f.class.value,
+        gender: f.gender.value,
+        coach: f.coach.value.trim(),
+        city: f.city.value.trim(),
+      };
+      const ix = db.teams.findIndex(t=>t.id===payload.id);
+      if(ix>-1) db.teams = Object.assign([], db.teams, {[ix]:payload});
+      else db.teams = [...db.teams, payload];
+      f.reset();
+      renderAll();
+    });
+    $('#resetTeamForm').addEventListener('click', ()=> $('#teamForm').reset());
+    $('#teamSearch').addEventListener('input', renderTeams);
+
+    // ---------- Players ----------
+    function syncTeamOptions(){
+      const sel = $('#playerTeamSelect');
+      sel.innerHTML = '<option value="">—</option>' + db.teams.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+    }
+
+    function renderPlayers(){
+      const q = ($('#playerSearch')?.value||'').toLowerCase();
+      const rows = db.players
+        .filter(p => !q || (p.name+' '+teamName(p.teamId)).toLowerCase().includes(q))
+        .map(p=>`
+          <tr class="border-b last:border-0">
+            <td class="py-2">${p.name}</td>
+            <td>${teamName(p.teamId)}</td>
+            <td>${p.slot||''}</td>
+            <td>${p.grad||''}</td>
+            <td class="text-right">
+              <button class="text-indigo-600" onclick='editPlayer("${p.id}")'>Edit</button>
+              <button class="text-rose-600 ml-2" onclick='delPlayer("${p.id}")'>Del</button>
+            </td>
+          </tr>
+        `).join('');
+      $('#playersTable').innerHTML = rows || `<tr><td class="py-3 text-slate-500" colspan="5">No players yet.</td></tr>`;
+    }
+
+    function editPlayer(id){
+      const p = db.players.find(x=>x.id===id); if(!p) return;
+      const f = $('#playerForm');
+      f.id.value=p.id; f.name.value=p.name; f.grad.value=p.grad||''; f.gender.value=p.gender||'M'; f.teamId.value=p.teamId||''; f.slot.value=p.slot||'#1S'; f.record.value=p.record||'0-0';
+    }
+    function delPlayer(id){
+      if(!confirm('Delete this player?')) return;
+      db.players = db.players.filter(p=>p.id!==id);
+      renderAll();
+    }
+
+    $('#playerForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      const f = e.target;
+      const payload = {
+        id: f.id.value || uid(),
+        name: f.name.value.trim(),
+        grad: Number(f.grad.value)||'',
+        gender: f.gender.value,
+        teamId: f.teamId.value,
+        slot: f.slot.value,
+        record: f.record.value,
+      };
+      const ix = db.players.findIndex(p=>p.id===payload.id);
+      if(ix>-1) db.players = Object.assign([], db.players, {[ix]:payload});
+      else db.players = [...db.players, payload];
+      f.reset();
+      renderAll();
+    });
+    $('#resetPlayerForm').addEventListener('click', ()=> $('#playerForm').reset());
+    $('#playerSearch').addEventListener('input', renderPlayers);
+
+    // ---------- Matches ----------
+    function syncMatchTeamOptions(){
+      const homeSel = $('#matchHomeSelect');
+      const awaySel = $('#matchAwaySelect');
+      const winnerSel = $('#matchForm select[name="winner"]');
+      const opts = db.teams.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+      homeSel.innerHTML = '<option value="">—</option>' + opts;
+      awaySel.innerHTML = '<option value="">—</option>' + opts;
+      winnerSel.innerHTML = '<option value="">—</option>' + opts;
+    }
+
+    function teamName(id){ return db.teams.find(t=>t.id===id)?.name || ''; }
+
+    function renderMatches(){
+      const q = ($('#matchSearch')?.value||'').toLowerCase();
+      const rows = db.matches
+        .filter(m => !q || (teamName(m.homeId)+' '+teamName(m.awayId)).toLowerCase().includes(q))
+        .map(m=>{
+          const score = `${m.homeScore||0}-${m.awayScore||0}`;
+          return `
+          <tr class="border-b last:border-0">
+            <td class="py-2">${m.date||''}</td>
+            <td>${teamName(m.homeId)}</td>
+            <td class="text-slate-400">vs</td>
+            <td>${teamName(m.awayId)}</td>
+            <td>${score}</td>
+            <td>${m.status||''}</td>
+            <td class="text-right">
+              <button class="text-indigo-600" onclick='editMatch("${m.id}")'>Edit</button>
+              <button class="text-rose-600 ml-2" onclick='delMatch("${m.id}")'>Del</button>
+            </td>
+          </tr>`;
+        }).join('');
+      $('#matchesTable').innerHTML = rows || `<tr><td class="py-3 text-slate-500" colspan="7">No matches yet.</td></tr>`;
+    }
+
+    function editMatch(id){
+      const m = db.matches.find(x=>x.id===id); if(!m) return;
+      const f = $('#matchForm');
+      f.id.value=m.id; f.date.value=m.date||''; f.level.value=m.level||'Varsity'; f.gender.value=m.gender||'Boys'; f.class.value=m.class||'4A'; f.homeId.value=m.homeId||''; f.awayId.value=m.awayId||''; f.homeScore.value=m.homeScore||0; f.awayScore.value=m.awayScore||0; f.status.value=m.status||'Pending'; f.winner.value=m.winner||'';
+    }
+    function delMatch(id){
+      if(!confirm('Delete this match?')) return;
+      db.matches = db.matches.filter(m=>m.id!==id);
+      db.lines = db.lines.filter(l=>l.matchId!==id);
+      renderAll();
+    }
+
+    $('#matchForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      const f = e.target;
+      // auto determine winner if possible
+      let winner = f.winner.value;
+      const hs = Number(f.homeScore.value||0), as = Number(f.awayScore.value||0);
+      if(!winner && (hs!==as)) winner = hs>as ? f.homeId.value : f.awayId.value;
+      const payload = {
+        id: f.id.value || uid(),
+        date: f.date.value,
+        level: f.level.value,
+        gender: f.gender.value,
+        class: f.class.value,
+        homeId: f.homeId.value,
+        awayId: f.awayId.value,
+        homeScore: Number(f.homeScore.value||0),
+        awayScore: Number(f.awayScore.value||0),
+        status: f.status.value,
+        winner,
+      };
+      const ix = db.matches.findIndex(m=>m.id===payload.id);
+      if(ix>-1) db.matches = Object.assign([], db.matches, {[ix]:payload});
+      else db.matches = [...db.matches, payload];
+      f.reset();
+      renderAll();
+    });
+    $('#resetMatchForm').addEventListener('click', ()=> $('#matchForm').reset());
+    $('#matchSearch').addEventListener('input', renderMatches);
+
+    // ---------- Lines ----------
+    function syncLineOptions(){
+      const msel = $('#lineMatchSelect');
+      msel.innerHTML = '<option value="">—</option>' + db.matches.map(m=>`<option value="${m.id}">${m.date||''}: ${teamName(m.homeId)} vs ${teamName(m.awayId)}</option>`).join('');
+      const wsel = $('#lineWinnerTeamSelect');
+      wsel.innerHTML = '<option value="">—</option>' + db.teams.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+    }
+
+    function renderLines(){
+      const q = ($('#lineSearch')?.value||'').toLowerCase();
+      const rows = db.lines
+        .filter(l=>{
+          const m = db.matches.find(mm=>mm.id===l.matchId);
+          const txt = `${teamName(m?.homeId)} ${teamName(m?.awayId)}`.toLowerCase();
+          return !q || txt.includes(q);
+        })
+        .map(l=>{
+          const m = db.matches.find(mm=>mm.id===l.matchId);
+          const matchLabel = `${m?.date||''}: ${teamName(m?.homeId)} vs ${teamName(m?.awayId)}`;
+          return `
+            <tr class="border-b last:border-0">
+              <td class="py-2">${matchLabel}</td>
+              <td>${l.line}</td>
+              <td>${l.set1}${l.set2? ', '+l.set2: ''}${l.tb==='Yes' ? ' (TB)':''}</td>
+              <td>${teamName(l.winnerTeamId)}</td>
+              <td class="text-right">
+                <button class="text-indigo-600" onclick='editLine("${l.id}")'>Edit</button>
+                <button class="text-rose-600 ml-2" onclick='delLine("${l.id}")'>Del</button>
+              </td>
+            </tr>`;
+        }).join('');
+      $('#linesTable').innerHTML = rows || `<tr><td class="py-3 text-slate-500" colspan="5">No line results yet.</td></tr>`;
+    }
+
+    function editLine(id){
+      const l = db.lines.find(x=>x.id===id); if(!l) return;
+      const f = $('#lineForm');
+      f.id.value=l.id; f.matchId.value=l.matchId||''; f.line.value=l.line||'#1S'; f.set1.value=l.set1||''; f.set2.value=l.set2||''; f.tb.value=l.tb||'No'; f.winnerTeamId.value=l.winnerTeamId||'';
+    }
+    function delLine(id){
+      if(!confirm('Delete this line result?')) return;
+      db.lines = db.lines.filter(l=>l.id!==id);
+      renderAll();
+    }
+
+    $('#lineForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      const f = e.target;
+      const payload = {
+        id: f.id.value || uid(),
+        matchId: f.matchId.value,
+        line: f.line.value,
+        set1: f.set1.value,
+        set2: f.set2.value,
+        tb: f.tb.value,
+        winnerTeamId: f.winnerTeamId.value,
+      };
+      const ix = db.lines.findIndex(l=>l.id===payload.id);
+      if(ix>-1) db.lines = Object.assign([], db.lines, {[ix]:payload});
+      else db.lines = [...db.lines, payload];
+      f.reset();
+      renderAll();
+    });
+    $('#resetLineForm').addEventListener('click', ()=> $('#lineForm').reset());
+    $('#lineSearch').addEventListener('input', renderLines);
+
+    // ---------- Rankings (simplified Elo + direct/indirect/recency) ----------
+    function recalcRankings(){
+      // Start everyone at 1500; apply line results as micro-matches with K-factor.
+      const K = 24;
+      const now = Date.now();
+      const players = db.players.map(p=>({ ...p, rating: 1500, trend: 0 }));
+      const getPlayer = id => players.find(pp=>pp.id===id);
+
+      // Map team winner to likely winning slots for some credit (demo heuristic)
+      const slotWeight = s => s.includes('1')? 1.0 : s.includes('2')? 0.8 : 0.6;
+
+      // Build team slot rosters
+      const teamSlots = {};
+      db.players.forEach(p=>{
+        if(!p.teamId) return;
+        teamSlots[p.teamId] ||= {};
+        teamSlots[p.teamId][p.slot] ||= [];
+        teamSlots[p.teamId][p.slot].push(p.id);
+      });
+
+      // Helper to apply Elo between two sets of players (average per side)
+      function applyElo(teamAIds, teamBIds, winnerTeamId, matchDate){
+        if(teamAIds.length===0 || teamBIds.length===0) return;
+        const RA = teamAIds.reduce((s,id)=>s+(getPlayer(id)?.rating||1500),0)/teamAIds.length;
+        const RB = teamBIds.reduce((s,id)=>s+(getPlayer(id)?.rating||1500),0)/teamBIds.length;
+        const EA = 1/(1+Math.pow(10,(RB-RA)/400));
+        const EB = 1-EA;
+        const SA = (winnerTeamId==='A')?1:0;
+        const SB = 1-SA;
+        // recency weight (last 90d = full K, older decays)
+        const days = Math.max(1, (now - new Date(matchDate||new Date()).getTime())/(1000*60*60*24));
+        const recK = K * Math.max(0.4, Math.min(1, 90/Math.min(90, days)));
+        const deltaA = recK*(SA-EA);
+        const deltaB = recK*(SB-EB);
+        teamAIds.forEach(id=>{ const p=getPlayer(id); if(p){ p.trend += deltaA; p.rating += deltaA; }});
+        teamBIds.forEach(id=>{ const p=getPlayer(id); if(p){ p.trend += deltaB; p.rating += deltaB; }});
+      }
+
+      // Use line results to infer which roster slots likely competed
+      db.lines.forEach(l=>{
+        const m = db.matches.find(mm=>mm.id===l.matchId); if(!m) return;
+        const slot = l.line; const wTeam = l.winnerTeamId;
+        const loseTeam = (wTeam===m.homeId)? m.awayId : m.homeId;
+        const aIds = (teamSlots[wTeam]?.[slot]||[]);
+        const bIds = (teamSlots[loseTeam]?.[slot]||[]);
+        // If no explicit players in slots, fallback to all players of each team with weights
+        const fallbackA = db.players.filter(p=>p.teamId===wTeam);
+        const fallbackB = db.players.filter(p=>p.teamId===loseTeam);
+        const useA = aIds.length? aIds : fallbackA.map(p=>p.id);
+        const useB = bIds.length? bIds : fallbackB.map(p=>p.id);
+        applyElo(useA, useB, 'A', m?.date);
+      });
+
+      // Add head-to-head team wins as indirect credit
+      db.matches.forEach(m=>{
+        if(!m.winner) return;
+        const winnerTeam = m.winner;
+        const loserTeam = (m.homeId===winnerTeam)? m.awayId : m.homeId;
+        const A = db.players.filter(p=>p.teamId===winnerTeam).map(p=>p.id);
+        const B = db.players.filter(p=>p.teamId===loserTeam).map(p=>p.id);
+        applyElo(A,B,'A',m.date);
+      });
+
+      // Class normalization: modest uplift for higher classes
+      players.forEach(p=>{
+        const t = db.teams.find(t=>t.id===p.teamId);
+        const bonus = t?.class==='6A'? 18 : t?.class==='5A'? 9 : 0;
+        p.rating += bonus;
+      });
+
+      // Persist back to db as Rankings view only (not overwriting players)
+      const ranks = players
+        .map(p=>({
+          id: p.id,
+          name: p.name,
+          teamId: p.teamId,
+          class: db.teams.find(t=>t.id===p.teamId)?.class || '',
+          gender: db.teams.find(t=>t.id===p.teamId)?.gender || '',
+          rating: Math.round(p.rating),
+          trend: Math.round(p.trend)
+        }))
+        .sort((a,b)=>b.rating-a.rating);
+
+      store.patch({ rankings: ranks, lastRankedAt: new Date().toISOString() });
+    }
+
+    function renderRankings(){
+      if(!store.get().rankings) recalcRankings();
+      const cls = $('#rankFilterClass').value; const gen = $('#rankFilterGender').value;
+      const rows = (store.get().rankings||[])
+        .filter(r => (!cls || r.class===cls) && (!gen || r.gender===gen))
+        .map((r,i)=>`
+          <tr class="border-b last:border-0">
+            <td class="py-2">${i+1}</td>
+            <td>${r.name}</td>
+            <td>${teamName(r.teamId)}</td>
+            <td>${r.class}</td>
+            <td>${r.gender}</td>
+            <td>${r.rating}</td>
+            <td><span class="${r.trend>=0?'text-emerald-600':'text-rose-600'}">${r.trend>=0?'+':''}${r.trend}</span></td>
+          </tr>
+        `).join('');
+      $('#rankingsTable').innerHTML = rows || `<tr><td class="py-3 text-slate-500" colspan="7">No rankings yet. Add data and click Recalculate.</td></tr>`;
+    }
+
+    $('#recalcBtn').addEventListener('click', ()=>{ recalcRankings(); renderRankings(); renderSeeding(); });
+    $('#rankFilterClass').addEventListener('change', renderRankings);
+    $('#rankFilterGender').addEventListener('change', renderRankings);
+
+    // ---------- Seeding Report ----------
+    function buildHeadToHeadMap(){
+      const h2h = {};
+      db.matches.forEach(m=>{
+        if(!m.winner) return;
+        const w = m.winner; const l = (m.homeId===w? m.awayId : m.homeId);
+        h2h[w] ||= {}; h2h[w][l] = (h2h[w][l]||0)+1;
+      });
+      return h2h;
+    }
+
+    function renderSeeding(){
+      if(!store.get().rankings) recalcRankings();
+      const cls = $('#seedClass').value; const gen = $('#seedGender').value;
+      const ranks = (store.get().rankings||[]).filter(r=>r.class===cls && r.gender===gen);
+      const h2h = buildHeadToHeadMap();
+
+      // Group by team -> top singles (proxy). In a full build we'd seed by slot.
+      const byTeam = {};
+      ranks.forEach(r=>{ byTeam[r.teamId] ||= []; byTeam[r.teamId].push(r); });
+      Object.values(byTeam).forEach(arr=>arr.sort((a,b)=>b.rating-a.rating));
+
+      // Seed list: primary sort by best player's rating, tie-break by head-to-head and recent win
+      const teams = Object.keys(byTeam).map(teamId=>({
+        teamId,
+        topRating: byTeam[teamId][0]?.rating || 0,
+        name: teamName(teamId)
+      }));
+
+      teams.sort((A,B)=>{
+        if(B.topRating!==A.topRating) return B.topRating-A.topRating;
+        // head-to-head at team level
+        const aOverB = h2h[A.teamId]?.[B.teamId]||0;
+        const bOverA = h2h[B.teamId]?.[A.teamId]||0;
+        if(aOverB!==bOverA) return bOverA - aOverB; // more wins ranks higher
+        return A.name.localeCompare(B.name);
+      });
+
+      const list = teams.map((t,i)=>{
+        const players = (byTeam[t.teamId]||[]).slice(0,6).map(p=>`${p.name} (${p.rating})`).join(', ');
+        return `<div class="border-b py-3"><div class="font-semibold">${i+1}. ${t.name}</div><div class="text-sm text-slate-600">Top players: ${players||'—'}</div></div>`;
+      }).join('');
+
+      $('#seedingContent').innerHTML = `
+        <div class="text-center mb-4">
+          <div class="text-xl font-bold">MatchFlow Seeding Report</div>
+          <div class="text-sm text-slate-600">Class ${cls} • ${gen} • Generated ${new Date().toLocaleString()}</div>
+        </div>
+        ${list || '<p class="text-slate-500">No data to seed yet.</p>'}
+      `;
+    }
+
+    $('#seedClass').addEventListener('change', renderSeeding);
+    $('#seedGender').addEventListener('change', renderSeeding);
+
+    // ---------- Import / Export ----------
+    $('#exportJSONBtn').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(store.get(), null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'matchflow-data.json'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    $('#importJSONInput').addEventListener('change', (e)=>{
+      const file = e.target.files[0]; if(!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { try { store.set(JSON.parse(reader.result)); renderAll(); } catch { alert('Invalid JSON'); } };
+      reader.readAsText(file);
+    });
+
+    // ---------- Demo data & Clear ----------
+    $('#loadDemoBtn').addEventListener('click', ()=>{
+      const T1 = {id:uid(), name:'Lincoln Christian', class:'4A', gender:'Boys', coach:'Coach Barrett', city:'Tulsa'};
+      const T2 = {id:uid(), name:'Bishop Kelley', class:'5A', gender:'Boys', coach:'Coach K', city:'Tulsa'};
+      const T3 = {id:uid(), name:'Jenks', class:'6A', gender:'Boys', coach:'Coach J', city:'Jenks'};
+      db.teams = [T1,T2,T3];
+      db.players = [
+        {id:uid(), name:'Player A', grad:2026, gender:'M', teamId:T1.id, slot:'#1S', record:'5-1'},
+        {id:uid(), name:'Player B', grad:2027, gender:'M', teamId:T1.id, slot:'#2S', record:'4-2'},
+        {id:uid(), name:'Player C', grad:2026, gender:'M', teamId:T2.id, slot:'#1S', record:'6-2'},
+        {id:uid(), name:'Player D', grad:2025, gender:'M', teamId:T2.id, slot:'#2S', record:'3-3'},
+        {id:uid(), name:'Player E', grad:2026, gender:'M', teamId:T3.id, slot:'#1S', record:'7-1'},
+        {id:uid(), name:'Player F', grad:2027, gender:'M', teamId:T3.id, slot:'#2S', record:'5-3'},
+      ];
+      const M1 = {id:uid(), date:'2025-03-15', level:'Varsity', gender:'Boys', class:'5A', homeId:T2.id, awayId:T1.id, homeScore:5, awayScore:4, status:'Final', winner:T2.id};
+      const M2 = {id:uid(), date:'2025-03-22', level:'Varsity', gender:'Boys', class:'6A', homeId:T3.id, awayId:T2.id, homeScore:6, awayScore:3, status:'Final', winner:T3.id};
+      const M3 = {id:uid(), date:'2025-04-01', level:'Varsity', gender:'Boys', class:'6A', homeId:T3.id, awayId:T1.id, homeScore:6, awayScore:3, status:'Final', winner:T3.id};
+      db.matches=[M1,M2,M3];
+      db.lines=[
+        {id:uid(), matchId:M1.id, line:'#1S', set1:'6-4', set2:'6-4', tb:'No', winnerTeamId:T2.id},
+        {id:uid(), matchId:M1.id, line:'#2S', set1:'6-7', set2:'6-3', tb:'Yes', winnerTeamId:T1.id},
+        {id:uid(), matchId:M2.id, line:'#1S', set1:'7-5', set2:'6-2', tb:'No', winnerTeamId:T3.id},
+        {id:uid(), matchId:M3.id, line:'#1S', set1:'6-2', set2:'6-2', tb:'No', winnerTeamId:T3.id},
+      ];
+      recalcRankings();
+      renderAll();
+      alert('Demo data loaded! Check Rankings and Seeding tabs.');
+    });
+
+    $('#clearAllBtn').addEventListener('click', ()=>{
+      if(!confirm('Clear all MatchFlow data from this browser?')) return;
+      store.set({});
+      renderAll();
+    });
+
+    // ---------- Render all ----------
+    function renderAll(){
+      renderTeams();
+      syncTeamOptions();
+      renderPlayers();
+      syncMatchTeamOptions();
+      renderMatches();
+      syncLineOptions();
+      renderLines();
+      renderRankings();
+      renderSeeding();
+    }
+
+    // Init
+    renderAll();
+  </script>
+</body>
+</html>
